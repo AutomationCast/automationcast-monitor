@@ -125,7 +125,7 @@ function renderDaily() {
   el('presence').toggleAttribute('data-online',online);
   el('ongoing').textContent=online && data.current_started
     ? 'Desde '+shortTime(Date.parse(data.current_started))+' · '+plainDuration((now-Date.parse(data.current_started))/1000)+' estimados'
-    : 'Sem confirmação recente da placa';
+    : online ? 'Primeira comunicação recebida · aguardando duração' : 'Sem confirmação recente da placa';
   el('dailyTotals').replaceChildren(metric('Hoje',plainDuration(today.total)),metric('Ontem',plainDuration(yesterday.total)));
   el('dailySummary').textContent=model.windows.length+' '+(model.windows.length===1?'período':'períodos')
     +' · Total de '+plainDuration(model.total)+(model.windows.some(row=>row.active)?' · Em andamento':'');

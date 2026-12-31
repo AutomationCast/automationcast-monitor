@@ -1,4 +1,4 @@
-const version='ac-monitor-shell-5';
+const version='ac-monitor-shell-6';
 const shell=['./','./index.html','./style.css','./app.js','./daily.js','./config.js','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(version).then(cache=>cache.addAll(shell.map(path=>new Request(path,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>
