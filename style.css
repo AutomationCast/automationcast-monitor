@@ -72,3 +72,6 @@ body{background:linear-gradient(150deg,#102734,#0b141b 550px)}
 .explanation{font-size:.88rem;color:#d4e0e5}
 #timeline .seen::after{content:"";position:absolute;inset:-4px -5px}
 .window-link{padding:.22rem .17rem;background:none;border-color:transparent;color:#a6f3d7;font-variant-numeric:tabular-nums;text-decoration:underline;min-height:36px}
+#timeline .reconstructed,.reconstructed-key{background:repeating-linear-gradient(135deg,#197450 0 5px,#298c63 5px 10px)}
+#timeline .reconstructed{z-index:3;pointer-events:none;height:.5rem;top:auto;bottom:0}
+#timeline .now{z-index:5}

@@ -10,7 +10,8 @@ let refreshPending;
 const sessionKey = 'automationcast-monitor-session';
 const zoneKey = 'automationcast-monitor-zone';
 const observed = ['cycles','chart','metrics','summary','timeline','dailyHours','online','presence','latest','ongoing','dailyRows','dailyTotals','dailySummary'];
-let dailySnapshot, receivedAt, selectedWindow, dailyRequest;
+let dailySnapshot, receivedAt, selectedWindow, dailyRequest, dailyKey, historyKey;
+let readTiming;
 const openPanels = document.querySelectorAll('.extra-panel');
 function storageGet(key) {
   try { return localStorage.getItem(key); } catch { return null; }
@@ -102,7 +103,7 @@ function metric(label,value) {
   box.append(label,strong);
   return box;
 }
-const reasons = {first_seen:'Primeira observação',new_boot:'Novo boot',same_boot_gap:'Lacuna no mesmo boot'};
+const reasons = {first_seen:'Primeira observação',new_boot:'Novo boot',timing:'Horários inconsistentes',same_boot_gap:'Lacuna no mesmo boot'};
 function shortTime(ms, withSeconds=false) {
   return new Intl.DateTimeFormat('pt-BR',{timeZone:el('zone').value,hour:'2-digit',minute:'2-digit',
     ...(withSeconds ? {second:'2-digit'} : {})}).format(ms);
@@ -129,7 +130,8 @@ function renderDaily() {
   el('dailySummary').textContent=model.windows.length+' '+(model.windows.length===1?'período':'períodos')
     +' · Total de '+plainDuration(model.total)+(model.windows.some(row=>row.active)?' · Em andamento':'');
   el('online').textContent=online?'Comunicação disponível':'Comunicação indisponível';
-  el('latest').textContent='Último heartbeat · '+date(data.last_seen);
+  el('latest').textContent='Último heartbeat · '+date(data.last_seen) +
+    (readTiming ? ' · até consulta '+readTiming.age+' ms · resposta '+readTiming.rtt+' ms' : '');
 
   const track=el('timeline');
   const ticks=el('dailyHours');
@@ -167,6 +169,7 @@ function renderDaily() {
     segment('now','now',now,now,'Agora, '+shortTime(Math.min(now,model.end)));
   }
   for(const [i,gap] of model.gaps.entries())segment('gap-'+i,'gap',gap.start,gap.end,'Falha de comunicação');
+  for(const [i,span] of model.reconstructed.entries())segment('recovered-'+i,'reconstructed',span.start,span.end,'Energização reconstruída');
   const rows=el('dailyRows');
   const previous=new Map([...rows.children].map(row=>[row.dataset.key,row]));
   let detail='';
@@ -175,7 +178,8 @@ function renderDaily() {
     const start=timeAt(w.start,model);
     const end=w.active?'Em andamento':timeAt(w.end,model);
     const elapsed=plainDuration(w.seconds);
-    const label=start+' a '+end+' · '+elapsed;
+    const reconstructed=model.reconstructed.some(span=>span.start<w.end && span.end>w.start);
+    const label=start+' a '+end+' · '+elapsed+(reconstructed?' · inclui trecho reconstruído':'');
     segment(key,'seen',w.start,w.end,label);
     if(selectedWindow===key)detail=label;
     let row=previous.get(key);
@@ -231,12 +235,16 @@ async function poll() {
     dailyRequest?.abort();
     const controller=new AbortController();
     dailyRequest=controller;
-    const data=await request('/rest/v1/rpc/monitor_day',{method:'POST',token:session.access_token,
-      body:{equipment:el('devices').value,zone:el('zone').value,selected_day:dateValue||null},signal:controller.signal});
+    const equipment=el('devices').value;
+    const zone=el('zone').value;
+    const started=performance.now();
+    const presence=await request('/rest/v1/rpc/monitor_presence',{method:'POST',token:session.access_token,
+      body:{equipment},signal:controller.signal});
     if(step!==generation)return;
-    if (!data) {
-      const selected = el('devices').selectedOptions[0];
-      selected?.remove();
+    const gotPresence=performance.now();
+
+    if (!presence) {
+      el('devices').selectedOptions[0]?.remove();
       clearObservation();
       if (el('devices').value) await poll();
       else {
@@ -245,11 +253,28 @@ async function poll() {
       }
       return;
     }
-    dailySnapshot=data;
-    receivedAt=performance.now();
-    el('dailyDate').max=data.today;
-    if(!dateValue)el('dailyDate').value=data.today;
+    const today=localDay(new Date(presence.generated_at),zone);
+    const key=JSON.stringify([equipment,zone,today,dateValue,presence.last_seen,presence.expires_at,presence.can_engineer]);
+    readTiming=presence.last_seen ? {
+      age:Math.max(0,Date.parse(presence.generated_at)-Date.parse(presence.last_seen)),
+      rtt:Math.round(gotPresence-started)
+    } : null;
+    if(!dailySnapshot || dailyKey!==key){
+      const data=await request('/rest/v1/rpc/monitor_presence_day',{method:'POST',token:session.access_token,
+        body:{equipment,zone,selected_day:dateValue||null},signal:controller.signal});
+      if(step!==generation)return;
+      if(!data){clearObservation();return;}
+      dailySnapshot=data;
+      dailyKey=key;
+      receivedAt=performance.now();
+    } else {
+      Object.assign(dailySnapshot,presence);
+      receivedAt=gotPresence;
+    }
+    el('dailyDate').max=dailySnapshot.today;
+    if(!dateValue)el('dailyDate').value=dailySnapshot.today;
     renderDaily();
+    const data=dailySnapshot;
     if(!data.can_engineer){
       el('engineering').open=false;
       el('summary').replaceChildren();
@@ -260,9 +285,12 @@ async function poll() {
     if([...openPanels].some(panel=>panel.open)){
       const period=filters();
       if(!period){el('notice').textContent='Escolha datas válidas dentro de 366 dias.';return;}
-      const history=await request('/rest/v1/rpc/monitor_dashboard',{method:'POST',token:session.access_token,
-        body:{equipment:el('devices').value,...period},signal:controller.signal});
-      if(step===generation && history)renderHistory(history,data.can_engineer);
+      const periodKey=JSON.stringify([key,period]);
+      if(historyKey!==periodKey){
+        const history=await request('/rest/v1/rpc/monitor_presence_history',{method:'POST',token:session.access_token,
+          body:{equipment,...period},signal:controller.signal});
+        if(step===generation && history){renderHistory(history,data.can_engineer);historyKey=periodKey;}
+      }
     }
   } catch (error) {
     if (step !== generation) return;
@@ -283,7 +311,7 @@ async function poll() {
       el('ongoing').textContent = '';
     }
   } finally {
-    if (session && el('devices').value && step === generation) timer = setTimeout(poll, 5000);
+    if (session && el('devices').value && step === generation) timer = setTimeout(poll, document.hidden ? 15000 : 2000);
   }
 }
 async function showDevices() {
@@ -316,6 +344,7 @@ el('login').onsubmit = async event => {
 };
 function clearObservation() {
   dailySnapshot=null;
+  dailyKey=historyKey=readTiming=null;
   selectedWindow=null;
   delete el('timeline').dataset.day;
   delete el('dailyHours').dataset.start;
@@ -365,4 +394,5 @@ if (saved) {
     el('notice').textContent='A sessão salva não pôde ser retomada. Entre novamente.';
   });
 } else storageSet(sessionKey,null);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden && session)poll();});
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
