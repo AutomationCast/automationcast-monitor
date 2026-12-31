@@ -19,41 +19,49 @@
 <label class="check"><input type="checkbox" id="remember"> Manter conectado neste dispositivo pessoal</label><button>Entrar</button>
 </form>
 <section id="monitor" hidden>
-<div class="filters">
-<label>Equipamento<select id="devices"></select></label>
-<label>Fuso horário<select id="zone">
-<option value="America/Sao_Paulo">Horário de Brasília</option>
-<option value="America/Manaus">Manaus</option>
-<option value="America/Rio_Branco">Rio Branco</option>
-<option value="America/Noronha">Fernando de Noronha</option>
-<option value="America/New_York">Nova York</option>
-<option value="Europe/Lisbon">Lisboa</option>
-<option value="UTC">UTC</option>
-</select></label></div>
 <div class="state">
 <p class="section-label">EQUIPAMENTO</p><h2 id="equipment"></h2>
-<p id="online"></p><p id="presence"></p>
-<div class="reading"><p id="latest"></p><p id="ongoing"></p></div>
+<p id="presence"></p><p id="ongoing"></p>
 </div>
-<h2>Horímetros do calendário local</h2>
+<label id="equipmentChoice" hidden>Equipamento<select id="devices"></select></label>
+<div class="metrics" id="dailyTotals" aria-label="Tempo estimado de funcionamento"></div>
+<section class="daily-panel" aria-labelledby="dailyTitle">
+<div class="daily-heading"><h2 id="dailyTitle">Horários de funcionamento</h2>
+<label>Escolher dia<input type="date" id="dailyDate"></label></div>
+<div id="timeline" role="group" aria-label="Barra de horários de funcionamento"></div>
+<div class="hours" id="dailyHours" aria-hidden="true"></div>
+<ul class="key" aria-label="Legenda">
+<li class="seen-key">Funcionamento detectado</li><li class="unknown-key">Sem atividade detectada</li>
+<li class="gap-key">Falha de comunicação</li><li class="future-key">Horas futuras</li></ul>
+<p id="windowDetail" class="window-detail" role="status" aria-live="polite">Toque em um trecho verde para ver o horário.</p>
+<h2>Funcionamento no dia</h2>
+<p id="dailySummary"></p>
+<div class="scroll"><table class="daily-table"><thead><tr><th scope="col">Início</th><th scope="col">Fim</th><th scope="col">Duração</th></tr></thead><tbody id="dailyRows"></tbody></table></div>
+<p class="explanation">A placa indica que a bomba pode estar ligada. O tempo é estimado. Se a comunicação some, o estado da bomba fica desconhecido.</p>
+</section>
+<details class="extra-panel">
+<summary>Gráficos e histórico</summary>
 <div class="metrics" id="metrics"></div>
 <div class="filters">
 <label>Período<select id="period"><option value="today">Hoje</option><option value="yesterday">Ontem</option>
-<option value="week">Últimos 7 dias</option><option value="month">Últimos 30 dias</option>
+<option value="week" selected>Últimos 7 dias</option><option value="month">Últimos 30 dias</option>
 <option value="custom">Personalizado</option></select></label>
 <label data-custom hidden>De<input type="date" id="from"></label>
 <label data-custom hidden>Até<input type="date" id="to"></label>
+<label>Fuso horário<select id="zone">
+<option value="America/Sao_Paulo">Horário de Brasília</option><option value="America/Manaus">Manaus</option>
+<option value="America/Rio_Branco">Rio Branco</option><option value="America/Noronha">Fernando de Noronha</option>
+<option value="America/New_York">Nova York</option><option value="Europe/Lisbon">Lisboa</option><option value="UTC">UTC</option>
+</select></label>
 </div>
+<h2>Utilização por dia</h2><div id="chart"></div>
+</details>
+<details class="extra-panel" id="engineering" hidden>
+<summary>Engenharia</summary>
+<p id="online"></p><p id="latest"></p>
 <div class="metrics" id="summary"></div>
-<h2>Utilização por dia</h2>
-<p>Tempo estimado entre heartbeats consecutivos no mesmo boot.</p>
-<div id="chart"></div>
-<h2>Linha do tempo <span id="timelineDay"></span></h2>
-<div id="timeline" role="img" aria-label="Períodos de energização e comunicação indisponível"></div>
-<div class="hours"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
-<p class="key"><span class="seen">Energização observada</span><span class="unknown">Sem observação</span><span class="future">Futuro</span></p>
 <h2>Histórico de ciclos observados</h2>
-<p>O fim estimado usa o último heartbeat. Uma lacuna pode representar falha de rede, falta de energia ou reinício. Um novo boot não comprova acionamento da bomba.</p>
 <div class="scroll"><table><thead><tr><th>Início observado</th><th>Fim estimado</th><th>Duração</th><th>Evidência</th></tr></thead><tbody id="cycles"></tbody></table></div>
+</details>
 </section>
 </main><script type="module" src="./app.js"></script></body></html>

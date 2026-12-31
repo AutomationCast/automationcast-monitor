@@ -1,8 +1,8 @@
-const version='ac-monitor-shell-3';
-const shell=['./','./index.html','./style.css','./app.js','./config.js','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];
-self.addEventListener('install',event=>event.waitUntil(caches.open(version).then(cache=>cache.addAll(shell))));
+const version='ac-monitor-shell-4';
+const shell=['./','./index.html','./style.css','./app.js','./daily.js','./config.js','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];
+self.addEventListener('install',event=>event.waitUntil(caches.open(version).then(cache=>cache.addAll(shell.map(path=>new Request(path,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>
-  Promise.all(keys.filter(key=>key.startsWith('ac-monitor-shell-')&&key!==version).map(key=>caches.delete(key))))));
+  Promise.all(keys.filter(key=>key.startsWith('ac-monitor-shell-')&&key!==version).map(key=>caches.delete(key))).then(()=>self.clients.claim()))));
 self.addEventListener('fetch',event=>{
   const r=event.request;
   const url=new URL(r.url);

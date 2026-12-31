@@ -42,3 +42,33 @@ body{background:linear-gradient(150deg,#102734,#0b141b 550px)}
 .filters label,.filters select,.filters input{min-width:0}
 .filters select,.filters input{width:100%}
 .state,.reading,.key{overflow-wrap:anywhere}
+:root{font-size:18px}
+.state{margin-bottom:.8rem}
+#equipment{font-size:clamp(1.75rem,5vw,2.55rem)}
+#presence{font-size:clamp(1.4rem,5vw,2rem);color:#ffd293;margin:.38rem 0}
+#presence[data-online]{color:#8af2bf}
+#ongoing{color:#f1f7fa;font-size:1.04rem}
+.daily-panel,.extra-panel{background:#12232c;border:1px solid #405866;border-radius:.7rem;padding:clamp(.7rem,3vw,1.15rem);margin:1rem 0}
+.daily-heading{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.55rem}
+.daily-heading label{margin:0}
+.daily-heading input,.extra-panel summary{min-height:44px}
+.extra-panel summary{color:#eef4f6;font-weight:700;cursor:pointer;padding:.35rem}
+#dailyTotals{grid-template-columns:repeat(2,minmax(0,1fr));margin:.8rem 0}
+#dailyTotals strong{font-size:clamp(1.25rem,4vw,1.7rem)}
+#timeline{height:2.8rem;background:#586774;border-radius:.3rem;isolation:isolate;overflow:visible}
+#timeline span,#timeline button{position:absolute;top:0;height:100%}
+#timeline .seen{background:#6de89d;min-width:3px;border:0;border-radius:0;padding:0;z-index:2}
+#timeline .seen:focus-visible,#timeline .seen[aria-pressed=true]{outline:3px solid #fff;outline-offset:2px;z-index:4}
+#timeline .now{background:#fff;width:3px!important;z-index:3;pointer-events:none}
+#timeline .gap,.gap-key{background:repeating-linear-gradient(135deg,#674d25 0 5px,#a17b3d 5px 10px)}
+#timeline .future,.future-key{background:#182831}
+.hours{font-variant-numeric:tabular-nums;font-size:.85rem;color:#f0f6f7}
+.key{padding:0;list-style:none;font-size:.8rem}
+.key li{border:1px solid #718691;border-radius:.3rem;padding:.16rem .35rem;color:#fff}
+.key .seen-key{background:#6de89d;color:#102a1c}.unknown-key{background:#586774}
+.window-detail{min-height:2.6em;color:#fff;padding:.35rem 0}
+.daily-table{font-size:clamp(.9rem,3.6vw,1.05rem);font-variant-numeric:tabular-nums}
+.daily-table td,.daily-table th{min-width:0;padding:.55rem .3rem}
+.explanation{font-size:.88rem;color:#d4e0e5}
+#timeline .seen::after{content:"";position:absolute;inset:-4px -5px}
+.window-link{padding:.22rem .17rem;background:none;border-color:transparent;color:#a6f3d7;font-variant-numeric:tabular-nums;text-decoration:underline;min-height:36px}
